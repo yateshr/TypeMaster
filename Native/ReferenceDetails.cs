@@ -18,6 +18,13 @@ public partial class MainWindow
         tests = tests.OrderBy(t => { int index = Array.FindIndex(priority, p => t.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase)); return index < 0 ? priority.Length : index; }).ThenBy(t => t.Name).ToList();
         var list = new ListBox { ItemsSource = tests, SelectedIndex = 0, FontFamily = new FontFamily("Tahoma"), FontSize = 13, Padding = new Thickness(0), BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1) }; Position(canvas, list, 60, 86, 468, 150);
         list.ItemContainerStyle = (Style)Application.Current.FindResource("ReferenceListItem");
+        list.Loaded += (_, _) =>
+        {
+            if (!list.IsVisible || list.SelectedItem == null) return;
+            list.ScrollIntoView(list.SelectedItem);
+            if (list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem) is ListBoxItem item) item.Focus();
+            else list.Focus();
+        };
         var delete = RefButton("Delete", () => { if (list.SelectedItem is not TestText { Language: "custom" } selected) return; if (MessageBox.Show(this, "Delete this custom test? Saved results will be kept.", "Delete test", MessageBoxButton.YesNo) == MessageBoxResult.Yes) { string full = Path.GetFullPath(selected.File); if (full.StartsWith(Path.GetFullPath(CustomTextsDirectory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) File.Delete(full); Tests(); } }, true); delete.HorizontalContentAlignment = HorizontalAlignment.Center; delete.Foreground = Brushes.Gray; delete.BorderBrush = Brushes.LightGray; delete.Tag = new CornerRadius(3); delete.IsEnabled = list.SelectedItem is TestText { Language: "custom" }; Position(canvas, delete, 291, 50, 111, 28);
         var add = RefButton("Add   ▾", () => AddCustomTest(), true); add.Foreground = Brushes.Black; add.HorizontalContentAlignment = HorizontalAlignment.Center; add.Tag = new CornerRadius(3); Position(canvas, add, 417, 50, 111, 28);
         var addMenu = new ContextMenu(); foreach (var entry in new (string, Action)[] { ("Add Custom Test…", AddCustomTest), ("Import Document (Word, HTML, TXT)…", () => ImportTestDocument()), ("Browse Test Library…", () => { testAllLanguages = !testAllLanguages; Tests(); }), ("Import Test Pack (ZIP)…", () => ImportTestDocument(true)) }) { var item = new MenuItem { Header = entry.Item1 }; item.Click += (_, _) => entry.Item2(); addMenu.Items.Add(item); } add.ContextMenu = addMenu; add.Click += (_, _) => { }; add.PreviewMouseLeftButtonDown += (_, e) => { e.Handled = true; addMenu.PlacementTarget = add; addMenu.IsOpen = true; };
@@ -28,6 +35,7 @@ public partial class MainWindow
         Position(canvas, RefChoice(Enumerable.Range(1, 60).Select(n => n + " min."), duration + " min.", v => { duration = int.Parse(v.Split(' ')[0]); Current.TestMinutes = duration; Save(); }), 60, 313, 121, 24);
         var third = Position(canvas, RefText("3", 52), 292, 283, 39, 67); third.FontFamily = new FontFamily("Segoe UI"); third.Foreground = new SolidColorBrush(Color.FromRgb(103, 139, 255));
         var start = RefButton("Start test", () => { if (activeLesson?.Kind != "Choose test") activeLesson = null; if (list.SelectedItem is TestText text) StartExercise(Assets.Read(text.File), text.Name, duration * 60, "Test", activeLesson?.Id); }); start.FontSize = 18; Position(canvas, start, 336, 296, 204, 34);
+        list.PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && list.SelectedItem is TestText) { e.Handled = true; start.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent)); } };
         var tools = new ContextMenu(); var import = new MenuItem { Header = "Import / export text and choose another language…" }; import.Click += (_, _) => MoreTests(); tools.Items.Add(import); list.ContextMenu = tools;
         Rule(canvas, 0, 376, 593); Position(canvas, RefText("Completed Tests", 14, true, true), 25, 387, 290, 25);
         var completed = new ListBox { ItemsSource = Current!.Results.Where(r => r.Kind == "Test").Reverse().ToList(), FontSize = 12, BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Padding = new Thickness(1) }; Position(canvas, completed, 23, 409, 266, 102);

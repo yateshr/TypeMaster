@@ -27,7 +27,8 @@ public sealed class TypingGameEngine
     public bool Over { get; private set; }
     public double Player { get; private set; }
     public double Opponent => Math.Min(1, Elapsed / 60);
-    public string Expected => Mode == "ABC Speed Race" ? (Completed < 26 ? ((char)('a' + Completed)).ToString() : "") : Tokens.FirstOrDefault()?.Word ?? "";
+    public string RaceCharacters => letters;
+    public string Expected => Mode == "ABC Speed Race" ? (Completed < letters.Length ? letters[Completed].ToString() : "") : Tokens.FirstOrDefault()?.Word ?? "";
     readonly Random random;
     readonly string[] words;
     readonly string letters;
@@ -69,7 +70,7 @@ public sealed class TypingGameEngine
         Score += value.Length * 10; Completed++;
         if (Mode != "ABC Speed Race") Tokens.Remove(Mode is "Pipe Game" or "Cloud Race" ? Tokens[0] : matched!);
         if (Mode == "Cloud Race") { Player = Math.Min(1, Player + .075); if (Player >= 1) Over = true; else Spawn(); }
-        if (Mode == "ABC Speed Race" && Completed == 26 || Mode == "Pipe Game" && Tokens.Count == 0) Over = true;
+        if (Mode == "ABC Speed Race" && Completed == letters.Length || Mode == "Pipe Game" && Tokens.Count == 0) Over = true;
         if (!Over && Tokens.Count == 0 && Mode is "Bubbles" or "WordTris" or "Clouds") Spawn();
         return true;
     }
@@ -108,7 +109,7 @@ public sealed class TypingGameView : Grid, IDisposable
         status.Text = $"Score {Engine.Score}    Lives {Math.Max(0, Engine.Lives)}    Time {Engine.Elapsed:0}s    Misses {Engine.Errors}";
         if (Engine.Mode == "ABC Speed Race")
         {
-            for (int i = 0; i < 26; i++) { double angle = (i * 12 - 90) * Math.PI / 180; Bubble(((char)('a' + i)).ToString(), width / 2 + Math.Cos(angle) * 130 - 18, 145 + Math.Sin(angle) * 120 - 18, i < Engine.Completed ? Brushes.Gray : i == Engine.Completed ? Brushes.RoyalBlue : Brushes.YellowGreen, 36); }
+            for (int i = 0; i < Engine.RaceCharacters.Length; i++) { double angle = (i * 360d / Engine.RaceCharacters.Length - 90) * Math.PI / 180; Bubble(Engine.RaceCharacters[i].ToString(), width / 2 + Math.Cos(angle) * 130 - 18, 145 + Math.Sin(angle) * 120 - 18, i < Engine.Completed ? Brushes.Gray : i == Engine.Completed ? Brushes.RoyalBlue : Brushes.YellowGreen, 36); }
             Label(Engine.Expected.ToUpperInvariant(), width / 2 - 25, 110, 52, Brushes.DarkBlue); return;
         }
         if (Engine.Mode == "Pipe Game")

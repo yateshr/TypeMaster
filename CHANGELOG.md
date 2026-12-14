@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.11.14 — 2026-12-14
+
+- ABC Speed Race accepts the selected lowercase, uppercase or number character set and saves the result.
+- Escape returns from an active game and game results to Games.
+- Typing Test focuses the sample list on opening, allowing immediate arrow-key selection. Enter starts the selected sample.
+- Original-game scoring and workflow parity remain under investigation. This release retains the existing score calculation.
+
+
 ## 1.11.13 — 2026-10-29
 
 - Ask before exiting TypeMaster through Esc at the welcome screen, the window Close button or tray-menu Exit. No is the default; declining keeps the application open.

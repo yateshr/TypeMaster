@@ -70,6 +70,7 @@ public partial class MainWindow
     }
     internal void GoBack()
     {
+        if (gameView != null) { ShowPage("Games"); return; }
         if (PageContent.Children.OfType<Canvas>().FirstOrDefault()?.Tag is Action back) { back(); return; }
         if (Current != null) { if (page == "Studying") Login(); else ShowPage("Studying"); }
     }

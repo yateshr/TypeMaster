@@ -43,6 +43,12 @@ internal static class SelfTests
             Check(ReportFactory.CorrectedWords("one two three four","one three four").Any(w=>w.Typed==""&&w.Expected=="two"),"Skipped words are shown as missing corrections");
             string longOriginal = string.Join(" ", Enumerable.Repeat("alpha beta gamma delta", 600)); Check(ReportFactory.IncorrectWords(longOriginal, "extra " + longOriginal).Count(b => b) == 1, "Long report comparisons recover after an inserted word without a large quadratic matrix");
             var tests = Assets.Tests(); Check(tests.Count > 0, "Supplied tests load");
+            foreach (string sequence in new[] { "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "0123456789" })
+            {
+                var race = new TypingGameEngine("ABC Speed Race", ["type"], sequence);
+                foreach (char character in sequence) Check(race.Expected == character.ToString() && race.Submit(character.ToString()), "ABC race accepts selected character: " + character);
+                Check(race.Over && race.Completed == sequence.Length && race.Errors == 0, "ABC race completes selected set: " + sequence);
+            }
             var insertionTracker = new TestInputTracker("one two three four");
             Check(insertionTracker.Update("one Xtwo three four") == 1 && insertionTracker.Correct == 18, "One inserted character does not penalize the following correct passage");
             var omissionTracker = new TestInputTracker("one two three four");
@@ -114,6 +120,27 @@ internal static class SelfTests
             window.StartMeter(); window.ShowPage("Typing Meter"); window.Dispatcher.Invoke(() => { }, DispatcherPriority.Render); window.Capture(Path.Combine(output, "native-meter-training.png")); window.StopMeter(false); checks.Add("Meter widget, tray, training screen and stop lifecycle");
             foreach (var mode in TypingGameEngine.Names) { window.StartGame(mode); window.Dispatcher.Invoke(() => { }, DispatcherPriority.Render); window.Capture(Path.Combine(output, "game-" + mode.Replace(" ", "-") + ".png")); checks.Add("Game canvas renders: " + mode); }
             window.ShowPage("Studying"); var intro = courses.First(c => c.File == "uk7qwert.cnt").Chapters.SelectMany(c => c.Lessons).First(l => l.Kind == "Introduction"); window.ShowLesson(intro); window.Dispatcher.Invoke(() => { }, DispatcherPriority.Render); window.Capture(Path.Combine(output, "native-introduction.png"));
+            window.StartGame("ABC Speed Race", "0-9");
+            var numericGame = Descendants<TypingGameView>(window.PageContent).Single();
+            var gameInput = Descendants<TextBox>(numericGame).Single();
+            foreach (char digit in "0123456789") gameInput.Text = digit.ToString();
+            Check(numericGame.Engine.Over && numericGame.Engine.Score == 100 && window.Current!.Games.Last().Score == 100, "Numeric ABC race accepts native input and saves its finished score");
+            window.GoBack();
+            Check(Descendants<Button>(window.PageContent).Count(b => b.Content is TextBlock label && label.Text == "Start") == 6, "Escape from game results returns to Games");
+            window.StartGame("ABC Speed Race", "0-9"); window.GoBack();
+            Check(!Descendants<TypingGameView>(window.PageContent).Any() && Descendants<Button>(window.PageContent).Count(b => b.Content is TextBlock label && label.Text == "Start") == 6, "Escape from an active game returns to Games");
+            foreach (int selection in new[] { 1, 2 })
+            {
+                window.ShowPage("Typing Test");
+                var testList = Descendants<ListBox>(window.PageContent).First(b => b.ItemsSource is IEnumerable<TestText>);
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                Check(testList.IsKeyboardFocusWithin, "Typing Test gives the sample list keyboard focus on opening");
+                testList.SelectedIndex = selection;
+                var enterKey = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, System.Windows.Input.Key.Enter) { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent };
+                testList.RaiseEvent(enterKey);
+                Check(enterKey.Handled && window.Navigation.Visibility == Visibility.Collapsed && window.TypingBox!.AcceptsReturn, "Enter starts selected typing test at index " + selection);
+                window.GoBack();
+            }
             window.StartExercise("hello world", "Native scoring test", 60);
             window.Current!.Sound = false;
             window.TypingBox!.Text = "hxllo";
